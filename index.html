@@ -2,412 +2,615 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dubai Skyline Runner</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #070914; font-family: system-ui, sans-serif; color: #f8fafc; touch-action: none; }
-    #gameCanvas { display: block; width: 100vw; height: 100vh; }
-    #hud { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; gap: 12px; }
-    .hud-box { background: rgba(10, 15, 32, 0.72); border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 12px; padding: 10px 14px; }
-    .hud-label { font-size: 11px; text-transform: uppercase; color: #94a3b8; }
-    .hud-value { font-size: 20px; font-weight: 800; color: #fbbf24; margin-top: 2px; }
-    #energy-bar-wrap { width: 140px; height: 10px; background: rgba(30, 41, 59, 0.9); border-radius: 999px; overflow: hidden; margin-top: 6px; }
-    #energy-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #38bdf8, #fbbf24); }
-    #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(5, 8, 20, 0.78); z-index: 20; padding: 20px; }
-    .card { max-width: 420px; width: 100%; background: #0f172a; border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 20px; padding: 24px; text-align: center; }
-    .card h1 { font-size: 26px; color: #fbbf24; margin-bottom: 8px; }
-    .card p { font-size: 14px; color: #cbd5e1; margin-bottom: 16px; }
-    .controls-hint { font-size: 12px; color: #94a3b8; background: #020617; border-radius: 12px; padding: 10px; margin-bottom: 18px; line-height: 1.6; }
-    button.primary-btn { width: 100%; padding: 14px; font-size: 16px; font-weight: 700; border: none; border-radius: 12px; background: #fbbf24; color: #090d16; cursor: pointer; }
-    .hidden { display: none !important; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #050816;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    .hud {
+      width: min(920px, 96vw);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    .box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 14px;
+    }
+    .meter {
+      width: 140px;
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .meter > div {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #38bdf8, #fbbf24);
+      transform-origin: left;
+    }
+    canvas {
+      width: min(920px, 96vw);
+      height: min(460px, 62vh);
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #090d16;
+      display: block;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .card {
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 18px;
+      padding: 24px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+    }
+    .card h1 { font-size: 24px; margin-bottom: 8px; color: #fbbf24; }
+    .card p { font-size: 14px; color: #cbd5e1; margin-bottom: 16px; line-height: 1.5; }
+    .controls {
+      background: rgba(2, 6, 23, 0.55);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      color: #e2e8f0;
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+    button {
+      background: #fbbf24;
+      color: #090d16;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 22px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:hover { background: #fcd34d; }
   </style>
 </head>
 <body>
-  <canvas id="gameCanvas"></canvas>
-  <div id="hud">
-    <div class="hud-box">
-      <div class="hud-label">Score / Best</div>
-      <div class="hud-value"><span id="scoreVal">0</span> <span style="font-size:13px;color:#94a3b8;">/ <span id="bestVal">0</span></span></div>
-    </div>
-    <div class="hud-box">
-      <div class="hud-label">Boost Energy</div>
-      <div id="energy-bar-wrap"><div id="energy-bar"></div></div>
+  <div class="hud">
+    <div class="box">SCORE / BEST: <span id="scoreText">0 / 0</span></div>
+    <div class="box">
+      BOOST ENERGY
+      <div class="meter"><div id="boostBar"></div></div>
     </div>
   </div>
-  <div id="overlay">
+
+  <canvas id="game" width="920" height="460"></canvas>
+
+  <div class="overlay" id="overlay">
     <div class="card">
       <h1 id="overlayTitle">Dubai Skyline Runner</h1>
-      <p id="overlayText">Jump across Dubai rooftops at night, dodge drones &amp; collect golden stars!</p>
-      <div class="controls-hint">
+      <p id="overlayDesc">Jump over drones, grab coins, switch rides every level, and cruise past Metro, Bus Stop & traffic!</p>
+      <div class="controls">
         <strong>Jump / Double Jump:</strong> Space / Up / Tap<br />
         <strong>Dash Boost:</strong> Shift / Right / Swipe Right
       </div>
-      <button id="startBtn" class="primary-btn">Start Run</button>
+      <button id="startBtn">Start Run</button>
     </div>
   </div>
+
   <script>
-    const canvas = document.getElementById("gameCanvas");
+    const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
-    const scoreEl = document.getElementById("scoreVal");
-    const bestEl = document.getElementById("bestVal");
-    const energyBar = document.getElementById("energy-bar");
+    const scoreText = document.getElementById("scoreText");
+    const boostBar = document.getElementById("boostBar");
     const overlay = document.getElementById("overlay");
     const overlayTitle = document.getElementById("overlayTitle");
-    const overlayText = document.getElementById("overlayText");
+    const overlayDesc = document.getElementById("overlayDesc");
     const startBtn = document.getElementById("startBtn");
 
-    let width = 0, height = 0, dpr = 1;
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener("resize", resize);
-    resize();
+    const width = canvas.width;
+    const height = canvas.height;
+    const groundY = height - 64;
 
-    const BEST_KEY = "dubai_skyline_runner_best_v1";
-    let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
-    bestEl.textContent = bestScore;
+    let bestScore = Number(localStorage.getItem("dubai_runner_best") || 0);
+    let running = false;
+    let score = 0;
+    let speed = 340;
+    let lastTime = performance.now();
+    let spawnTimer = 0;
+    let coinTimer = 0;
+    let touchStartX = 0;
 
-    let state = "menu", score = 0, speed = 340;
-    let buildings = [], obstacles = [], coins = [], particles = [], stars = [];
-    for (let i = 0; i < 60; i++) {
-      stars.push({ x: Math.random(), y: Math.random() * 0.55, r: Math.random() * 1.5 + 0.4, twinkle: Math.random() * 6.28 });
-    }
+    const player = {
+      x: 120,
+      y: groundY - 44,
+      w: 34,
+      h: 44,
+      vy: 0,
+      jumps: 0,
+      boost: 100,
+      dashTimer: 0
+    };
 
-    const player = { x: 110, y: 200, w: 34, h: 46, vy: 0, jumpsLeft: 2, dashTimer: 0, energy: 100 };
+    let buildings = [];
+    let obstacles = [];
+    let coins = [];
+    let particles = [];
+    const stars = Array.from({ length: 45 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.65,
+      r: 1 + Math.random() * 1.8,
+      twinkle: Math.random() * Math.PI * 2
+    }));
 
-    function createBuilding(startX, first = false) {
-      const w = first ? Math.max(240, Math.random() * 120 + 220) : Math.random() * 180 + 160;
-      const minTop = Math.max(190, height * 0.42);
-      const maxTop = Math.max(minTop + 60, height - 110);
-      const topY = minTop + Math.random() * (maxTop - minTop);
-      const gap = first ? 45 : Math.random() * 80 + 65;
-      const windows = [];
-      for (let r = 0; r < Math.floor((height - topY - 30) / 26); r++) {
-        for (let c = 0; c < Math.floor((w - 28) / 22); c++) {
-          if (Math.random() > 0.35) windows.push({ ox: 14 + c * 22, oy: 16 + r * 26, lit: Math.random() > 0.25, warm: Math.random() > 0.35 });
+    function initBuildings() {
+      buildings = [];
+      let x = 0;
+      while (x < width + 240) {
+        const w = 65 + Math.floor(Math.random() * 65);
+        const h = 90 + Math.floor(Math.random() * 150);
+        const windows = [];
+        for (let wy = 14; wy < h - 18; wy += 22) {
+          for (let wx = 10; wx < w - 16; wx += 18) {
+            windows.push({
+              ox: wx,
+              oy: wy,
+              lit: Math.random() > 0.35,
+              warm: Math.random() > 0.45
+            });
+          }
         }
+        buildings.push({ x, y: groundY - h, w, h, windows });
+        x += w + 14;
       }
-      if (!first && Math.random() > 0.35) obstacles.push({ x: startX + w * 0.55, y: topY - 28, w: 28, h: 28, phase: Math.random() * 6.28 });
-      if (Math.random() > 0.25) {
-        for (let i = 0; i < 3; i++) coins.push({ x: startX + w * 0.3 + i * 34, y: topY - 68 - (i === 1 ? 20 : 0), r: 9, collected: false });
-      }
-      return { x: startX, y: topY, w, h: height - topY + 40, gap, windows };
     }
 
     function resetGame() {
-      score = 0; speed = 340;
-      buildings = []; obstacles = []; coins = []; particles = [];
-      player.x = Math.min(130, width * 0.2); player.y = height * 0.55;
-      player.vy = 0; player.jumpsLeft = 2; player.dashTimer = 0; player.energy = 100;
-      let cursorX = 0;
-      while (cursorX < width + 400) {
-        const b = createBuilding(cursorX, true);
-        buildings.push(b);
-        cursorX += b.w + b.gap;
-      }
-      scoreEl.textContent = "0";
-      energyBar.style.width = "100%";
+      score = 0;
+      speed = 340;
+      spawnTimer = 0.8;
+      coinTimer = 0.5;
+      player.y = groundY - player.h;
+      player.vy = 0;
+      player.jumps = 0;
+      player.boost = 100;
+      player.dashTimer = 0;
+      obstacles = [];
+      coins = [];
+      particles = [];
+      initBuildings();
+      updateHud();
     }
 
-    function spawnBurst(x, y, color, count) {
-      for (let i = 0; i < count; i++) {
-        particles.push({ x, y, vx: (Math.random() - 0.5) * 240, vy: (Math.random() - 0.5) * 240, life: 0.4, color });
-      }
+    function updateHud() {
+      scoreText.textContent = `${Math.floor(score)} / ${bestScore}`;
+      boostBar.style.transform = `scaleX(${Math.max(0, player.boost / 100)})`;
     }
 
     function jump() {
-      if (state === "playing" && player.jumpsLeft > 0) {
-        player.vy = player.jumpsLeft === 2 ? -640 : -560;
-        player.jumpsLeft -= 1;
-        spawnBurst(player.x + player.w * 0.5, player.y + player.h, "#38bdf8", 8);
+      if (!running) return;
+      if (player.jumps < 2) {
+        player.vy = -560;
+        player.jumps++;
+        spawnParticles(player.x + 16, player.y + player.h, "#38bdf8", 7);
       }
     }
 
     function dash() {
-      if (state === "playing" && player.energy >= 35 && player.dashTimer <= 0) {
-        player.energy -= 35; player.dashTimer = 0.22; player.vy = 0;
-        spawnBurst(player.x, player.y + player.h * 0.5, "#fbbf24", 12);
+      if (!running) return;
+      if (player.boost >= 25 && player.dashTimer <= 0) {
+        player.boost -= 25;
+        player.dashTimer = 0.28;
+        player.vy = 0;
+        spawnParticles(player.x, player.y + 20, "#fbbf24", 12);
       }
     }
 
-    function gameOver() {
-      state = "gameover";
-      if (score > bestScore) { bestScore = score; localStorage.setItem(BEST_KEY, String(bestScore)); bestEl.textContent = bestScore; }
-      overlayTitle.textContent = "Run Over!";
-      overlayText.textContent = `Score: ${score} points in Dubai Skyline Runner.`;
-      startBtn.textContent = "Run Again";
-      overlay.classList.remove("hidden");
+    function spawnParticles(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 220,
+          vy: (Math.random() - 0.7) * 220,
+          life: 0.45 + Math.random() * 0.25,
+          color
+        });
+      }
     }
 
-    window.addEventListener("keydown", (e) => {
-      if (["Space", "ArrowUp", "KeyW"].includes(e.code)) { e.preventDefault(); jump(); }
-      if (["ShiftLeft", "ShiftRight", "ArrowRight", "KeyD"].includes(e.code)) { e.preventDefault(); dash(); }
-    });
+    function spawnObstacle() {
+      const air = Math.random() > 0.55;
+      const h = air ? 28 : 38;
+      const w = air ? 42 : 30;
+      const y = air ? groundY - 82 : groundY - h;
+      obstacles.push({
+        x: width + 30,
+        y,
+        w,
+        h,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
 
-    let sx = 0, sy = 0;
-    canvas.addEventListener("touchstart", (e) => {
-      if (state !== "playing") return;
-      sx = e.touches[0].clientX; sy = e.touches[0].clientY; jump();
-    }, { passive: true });
-    canvas.addEventListener("touchmove", (e) => {
-      if (state !== "playing") return;
-      if (e.touches[0].clientX - sx > 55 && Math.abs(e.touches[0].clientY - sy) < 60) { dash(); sx = e.touches[0].clientX; }
-    }, { passive: true });
+    function spawnCoinRow() {
+      const baseY = groundY - (Math.random() > 0.5 ? 45 : 95);
+      for (let i = 0; i < 3; i++) {
+        coins.push({
+          x: width + 40 + i * 32,
+          y: baseY - Math.sin(i * 0.8) * 14,
+          r: 8
+        });
+      }
+    }
 
-    startBtn.addEventListener("click", () => { resetGame(); state = "playing"; overlay.classList.add("hidden"); });
-
-    let lastTime = performance.now();
     function update(dt) {
-      if (state !== "playing") return;
-      speed = Math.min(720, speed + dt * 10);
-      const effSpeed = player.dashTimer > 0 ? speed * 1.85 : speed;
-      score += Math.floor(effSpeed * dt * 0.05);
-      scoreEl.textContent = score;
-      player.energy = Math.min(100, player.energy + dt * 14);
-      energyBar.style.width = `${player.energy}%`;
-
-      if (player.dashTimer > 0) player.dashTimer -= dt;
-      else player.vy += 1750 * dt;
-      player.y += player.vy * dt;
-
       for (const b of buildings) {
-        b.x -= effSpeed * dt;
-        const withinX = player.x + player.w > b.x && player.x < b.x + b.w;
-        const prevB = (player.y - player.vy * dt) + player.h;
-        const currB = player.y + player.h;
-        if (withinX && player.vy >= 0 && prevB <= b.y + 14 && currB >= b.y) {
-          player.y = b.y - player.h; player.vy = 0; player.jumpsLeft = 2;
-        }
+        b.x -= speed * 0.35 * dt;
       }
-      if (buildings.length) {
+      if (buildings.length && buildings[0].x + buildings[0].w < -20) {
+        const first = buildings.shift();
         const last = buildings[buildings.length - 1];
-        if (last.x + last.w + last.gap < width + 250) buildings.push(createBuilding(last.x + last.w + last.gap, false));
-        if (buildings[0].x + buildings[0].w + buildings[0].gap < -200) buildings.shift();
+        first.x = last.x + last.w + 14;
+        buildings.push(first);
       }
 
-      for (let i = obstacles.length - 1; i >= 0; i--) {
-        const obs = obstacles[i]; obs.x -= effSpeed * dt; obs.phase += dt * 7;
-        const by = obs.y + Math.sin(obs.phase) * 5;
-        if (player.dashTimer <= 0 && player.x + 4 < obs.x + obs.w && player.x + player.w - 4 > obs.x && player.y + 4 < by + obs.h && player.y + player.h - 4 > by) {
-          spawnBurst(player.x + player.w * 0.5, player.y + player.h * 0.5, "#f43f5e", 18);
-          gameOver(); return;
+      for (const p of particles) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 450 * dt;
+        p.life -= dt;
+      }
+      particles = particles.filter(p => p.life > 0);
+
+      if (!running) return;
+
+      speed = Math.min(620, speed + 8 * dt);
+      score += (speed / 28) * dt;
+      player.boost = Math.min(100, player.boost + 14 * dt);
+
+      if (player.dashTimer > 0) {
+        player.dashTimer -= dt;
+      } else {
+        player.vy += 1450 * dt;
+        player.y += player.vy * dt;
+        if (player.y >= groundY - player.h) {
+          player.y = groundY - player.h;
+          player.vy = 0;
+          player.jumps = 0;
         }
-        if (obs.x + obs.w < -120) obstacles.splice(i, 1);
       }
 
-      for (let i = coins.length - 1; i >= 0; i--) {
-        const c = coins[i]; c.x -= effSpeed * dt;
-        if (!c.collected && Math.hypot((player.x + player.w * 0.5) - c.x, (player.y + player.h * 0.5) - c.y) < c.r + 22) {
-          c.collected = true; score += 25; player.energy = Math.min(100, player.energy + 12);
-          scoreEl.textContent = score; spawnBurst(c.x, c.y, "#fbbf24", 8);
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnObstacle();
+        spawnTimer = Math.max(0.95, 1.75 - (speed - 340) / 450) + Math.random() * 0.45;
+      }
+
+      coinTimer -= dt;
+      if (coinTimer <= 0) {
+        spawnCoinRow();
+        coinTimer = 1.4 + Math.random() * 0.8;
+      }
+
+      const moveSpeed = player.dashTimer > 0 ? speed * 1.75 : speed;
+
+      for (const obs of obstacles) {
+        obs.x -= moveSpeed * dt;
+        obs.phase += 6 * dt;
+        const hit =
+          player.x + 6 < obs.x + obs.w &&
+          player.x + player.w - 6 > obs.x &&
+          player.y + 4 < obs.y + obs.h &&
+          player.y + player.h - 4 > obs.y;
+        if (hit && player.dashTimer <= 0) {
+          endGame();
+          return;
         }
-        if (c.x < -80 || c.collected) coins.splice(i, 1);
       }
+      obstacles = obstacles.filter(o => o.x + o.w > -40);
 
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-        if (p.life <= 0) particles.splice(i, 1);
+      for (const c of coins) {
+        c.x -= moveSpeed * dt;
+        const dx = (player.x + player.w / 2) - c.x;
+        const dy = (player.y + player.h / 2) - c.y;
+        if (Math.hypot(dx, dy) < c.r + 20) {
+          score += 15;
+          player.boost = Math.min(100, player.boost + 10);
+          spawnParticles(c.x, c.y, "#fbbf24", 6);
+          c.collected = true;
+        }
       }
-      if (player.y > height + 80) gameOver();
+      coins = coins.filter(c => !c.collected && c.x > -30);
+
+      if (Math.floor(score) > bestScore) {
+        bestScore = Math.floor(score);
+        localStorage.setItem("dubai_runner_best", String(bestScore));
+      }
+      updateHud();
+    }
+
+    function endGame() {
+      running = false;
+      spawnParticles(player.x + 16, player.y + 20, "#f43f5e", 18);
+      updateHud();
+      overlayTitle.textContent = "Run Over!";
+      overlayDesc.textContent = `Score: ${Math.floor(score)} points in Dubai Skyline Runner.`;
+      startBtn.textContent = "Run Again";
+      overlay.style.display = "flex";
     }
 
     function draw(now) {
+      const level = Math.floor(score / 150) + 1;
       const grad = ctx.createLinearGradient(0, 0, 0, height);
-      grad.addColorStop(0, "#050816"); grad.addColorStop(0.6, "#0f172a"); grad.addColorStop(1, "#1e1b4b");
-      ctx.fillStyle = grad; ctx.fillRect(0, 0, width, height);
+      if (level % 3 === 2) {
+        grad.addColorStop(0, "#1e1b4b");
+        grad.addColorStop(0.55, "#7c2d12");
+        grad.addColorStop(1, "#0f172a");
+      } else if (level % 3 === 0) {
+        grad.addColorStop(0, "#082f49");
+        grad.addColorStop(0.6, "#0f172a");
+        grad.addColorStop(1, "#1e1b4b");
+      } else {
+        grad.addColorStop(0, "#050816");
+        grad.addColorStop(0.6, "#0f172a");
+        grad.addColorStop(1, "#1e1b4b");
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
 
       for (const s of stars) {
         const a = 0.35 + 0.65 * Math.abs(Math.sin(now * 0.002 + s.twinkle));
         ctx.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
-        ctx.beginPath(); ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+        ctx.fill();
       }
-      const spireX = width * 0.72, spireBaseY = height * 0.78;
-ctx.fillStyle = "rgba(30, 41, 59, 0.55)";
-ctx.beginPath();
-ctx.moveTo(spireX - 36, spireBaseY);
-ctx.lineTo(spireX - 8, spireBaseY - 180);
-ctx.lineTo(spireX, spireBaseY - 250);
-ctx.lineTo(spireX + 8, spireBaseY - 180);
-ctx.lineTo(spireX + 36, spireBaseY);
-ctx.closePath();
-ctx.fill();
 
-const planeX = width - ((now * 0.08) % (width + 180));
-const planeY = height * 0.16;
-ctx.fillStyle = "#e2e8f0";
-ctx.beginPath();
-ctx.roundRect(planeX, planeY, 54, 12, 6);
-ctx.fill();
-ctx.fillStyle = "#38bdf8";
-ctx.beginPath();
-ctx.moveTo(planeX + 22, planeY + 4);
-ctx.lineTo(planeX + 36, planeY - 10);
-ctx.lineTo(planeX + 42, planeY + 4);
-ctx.fill();
+      // Airplane in sky
+      const planeX = width - ((now * 0.08) % (width + 180));
+      const planeY = height * 0.15;
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.roundRect(planeX, planeY, 54, 12, 6);
+      ctx.fill();
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.moveTo(planeX + 22, planeY + 4);
+      ctx.lineTo(planeX + 36, planeY - 10);
+      ctx.lineTo(planeX + 42, planeY + 4);
+      ctx.fill();
 
-const level = Math.floor(score / 150) + 1;
-const trackY = height * 0.78;
+      // Tall spire silhouette
+      const spireX = width * 0.72;
+      const spireBaseY = groundY;
+      ctx.fillStyle = "rgba(30, 41, 59, 0.55)";
+      ctx.beginPath();
+      ctx.moveTo(spireX - 36, spireBaseY);
+      ctx.lineTo(spireX - 8, spireBaseY - 180);
+      ctx.lineTo(spireX, spireBaseY - 250);
+      ctx.lineTo(spireX + 8, spireBaseY - 180);
+      ctx.lineTo(spireX + 36, spireBaseY);
+      ctx.closePath();
+      ctx.fill();
 
-for (const b of buildings) {
-ctx.fillStyle = level >= 3 ? "#1e1b4b" : "#0b1224";
-ctx.fillRect(b.x, b.y, b.w, b.h);
-ctx.fillStyle = level >= 2 ? "#38bdf8" : "#fbbf24";
-ctx.fillRect(b.x, b.y, b.w, 4);
-for (const w of b.windows) {
-if (!w.lit) continue;
-ctx.fillStyle = w.warm ? "rgba(253,224,71,0.72)" : "rgba(56,189,248,0.65)";
-ctx.fillRect(b.x + w.ox, b.y + w.oy, 11, 14);
-}
-}
+      for (const b of buildings) {
+        ctx.fillStyle = "#0b1224";
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.fillStyle = level >= 2 ? "#38bdf8" : "#fbbf24";
+        ctx.fillRect(b.x, b.y, b.w, 4);
+        for (const w of b.windows) {
+          if (!w.lit) continue;
+          ctx.fillStyle = w.warm ? "rgba(253,224,71,0.72)" : "rgba(56,189,248,0.65)";
+          ctx.fillRect(b.x + w.ox, b.y + w.oy, 11, 14);
+        }
+      }
 
-for (let i = 0; i < 4; i++) {
-const tx = width - (((now * 0.12) + i * (width / 3.5)) % (width + 80));
-ctx.fillStyle = "#78350f";
-ctx.fillRect(tx - 3, trackY - 24, 6, 24);
-ctx.fillStyle = "#16a34a";
-ctx.beginPath();
-ctx.arc(tx, trackY - 30, 14, 0, Math.PI * 2);
-ctx.fill();
-}
+      // Trees along the street
+      for (let i = 0; i < 4; i++) {
+        const tx = width - (((now * 0.12) + i * (width / 3.5)) % (width + 80));
+        ctx.fillStyle = "#78350f";
+        ctx.fillRect(tx - 3, groundY - 24, 6, 24);
+        ctx.fillStyle = "#16a34a";
+        ctx.beginPath();
+        ctx.arc(tx, groundY - 30, 14, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-ctx.fillRect(width * 0.12, trackY - 44, 72, 44);
-ctx.fillStyle = "#f59e0b";
-ctx.fillRect(width * 0.10, trackY - 48, 76, 5);
-ctx.fillStyle = "#fde68a";
-ctx.font = "bold 9px sans-serif";
-ctx.fillText("BUS STOP", width * 0.14, trackY - 30);
+      // Bus stop + Dubai Metro
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.fillRect(width * 0.12, groundY - 44, 72, 44);
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillRect(width * 0.10, groundY - 48, 76, 5);
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "bold 9px sans-serif";
+      ctx.fillText("BUS STOP", width * 0.14, groundY - 30);
 
-const metroX = ((now * 0.16) % (width + 260)) - 220;
-ctx.fillStyle = "#0284c7";
-ctx.beginPath();
-ctx.roundRect(metroX, trackY - 62, 140, 18, 5);
-ctx.fill();
+      const metroX = ((now * 0.16) % (width + 260)) - 220;
+      ctx.fillStyle = "#0284c7";
+      ctx.beginPath();
+      ctx.roundRect(metroX, groundY - 62, 140, 18, 5);
+      ctx.fill();
 
-const busX = ((now * 0.11) % (width + 300)) - 150;
-ctx.fillStyle = "#eab308";
-ctx.beginPath();
-ctx.roundRect(busX, trackY - 26, 86, 24, 4);
-ctx.fill();
+      // Traffic: Bus, Truck, Car, Bike
+      const busX = ((now * 0.11) % (width + 300)) - 150;
+      ctx.fillStyle = "#eab308";
+      ctx.beginPath();
+      ctx.roundRect(busX, groundY - 26, 86, 24, 4);
+      ctx.fill();
 
-const truckX = width - ((now * 0.13) % (width + 320));
-ctx.fillStyle = "#ef4444";
-ctx.fillRect(truckX, trackY - 28, 56, 26);
-ctx.fillStyle = "#f8fafc";
-ctx.fillRect(truckX + 56, trackY - 20, 22, 18);
+      const truckX = width - ((now * 0.13) % (width + 320));
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(truckX, groundY - 28, 56, 26);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(truckX + 56, groundY - 20, 22, 18);
 
-const carX = ((now * 0.19) % (width + 240)) - 90;
-ctx.fillStyle = "#38bdf8";
-ctx.beginPath();
-ctx.roundRect(carX, trackY - 16, 46, 14, 5);
-ctx.fill();
+      const carX = ((now * 0.19) % (width + 240)) - 90;
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.roundRect(carX, groundY - 16, 46, 14, 5);
+      ctx.fill();
 
-const bikeX = width - ((now * 0.22) % (width + 200));
-ctx.fillStyle = "#a855f7";
-ctx.fillRect(bikeX, trackY - 13, 24, 10);
+      const bikeX = width - ((now * 0.22) % (width + 200));
+      ctx.fillStyle = "#a855f7";
+      ctx.fillRect(bikeX, groundY - 13, 24, 10);
 
-for (let p = 0; p < 3; p++) {
-const wx = ((now * 0.04) + p * 170) % (width + 40) - 20;
-const step = Math.sin(now * 0.01 + p) * 3;
-ctx.strokeStyle = "#cbd5e1";
-ctx.lineWidth = 2;
-ctx.beginPath();
-ctx.arc(wx, trackY - 18, 3, 0, Math.PI * 2);
-ctx.moveTo(wx, trackY - 15);
-ctx.lineTo(wx, trackY - 6);
-ctx.moveTo(wx, trackY - 6);
-ctx.lineTo(wx - step, trackY);
-ctx.moveTo(wx, trackY - 6);
-ctx.lineTo(wx + step, trackY);
-ctx.stroke();
-}
+      // Walking pedestrians
+      for (let p = 0; p < 3; p++) {
+        const wx = ((now * 0.04) + p * 170) % (width + 40) - 20;
+        const step = Math.sin(now * 0.01 + p) * 3;
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(wx, groundY - 18, 3, 0, Math.PI * 2);
+        ctx.moveTo(wx, groundY - 15);
+        ctx.lineTo(wx, groundY - 6);
+        ctx.moveTo(wx, groundY - 6);
+        ctx.lineTo(wx - step, groundY);
+        ctx.moveTo(wx, groundY - 6);
+        ctx.lineTo(wx + step, groundY);
+        ctx.stroke();
+      }
 
-for (const c of coins) {
-ctx.fillStyle = "#fbbf24";
-ctx.beginPath();
-ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-ctx.fill();
-}
+      // Ground
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, groundY, width, height - groundY);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(width, groundY);
+      ctx.stroke();
 
-for (const obs of obstacles) {
-const by = obs.y + Math.sin(obs.phase) * 5;
-ctx.fillStyle = "#f43f5e";
-ctx.beginPath();
-ctx.roundRect(obs.x, by, obs.w, obs.h, 6);
-ctx.fill();
-ctx.fillStyle = "#ffe4e6";
-ctx.fillRect(obs.x + 6, by + 9, obs.w - 12, 4);
-}
+      for (const c of coins) {
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-const skins = ["#38bdf8", "#34d399", "#f472b6", "#c084fc"];
-const rideMode = (level - 1) % 4;
-const skinColor = player.dashTimer > 0 ? "#fbbf24" : skins[rideMode];
-const swing = rideMode === 0 ? Math.sin(now * 0.016) * 8 : 0;
-const px = player.x, py = player.y;
+      for (const obs of obstacles) {
+        const by = obs.y + Math.sin(obs.phase) * 5;
+        ctx.fillStyle = "#f43f5e";
+        ctx.beginPath();
+        ctx.roundRect(obs.x, by, obs.w, obs.h, 6);
+        ctx.fill();
+        ctx.fillStyle = "#ffe4e6";
+        ctx.fillRect(obs.x + 6, by + 9, obs.w - 12, 4);
+      }
 
-ctx.strokeStyle = skinColor;
-ctx.lineWidth = 4;
-ctx.lineCap = "round";
-ctx.beginPath();
-ctx.moveTo(px + 14, py + 28);
-ctx.lineTo(px + 14 - swing, py + 41);
-ctx.moveTo(px + 20, py + 28);
-ctx.lineTo(px + 20 + swing, py + 41);
-ctx.stroke();
+      // Player with ride modes: 0=RUN, 1=SKATE, 2=CYCLE, 3=BIKE
+      const skins = ["#38bdf8", "#34d399", "#f472b6", "#c084fc"];
+      const rideMode = (level - 1) % 4;
+      const skinColor = player.dashTimer > 0 ? "#fbbf24" : skins[rideMode];
+      const swing = rideMode === 0 ? Math.sin(now * 0.016) * 8 : 0;
+      const px = player.x;
+      const py = player.y;
 
-ctx.fillStyle = skinColor;
-ctx.beginPath();
-ctx.roundRect(px + 8, py + 10, 18, 19, 6);
-ctx.fill();
-ctx.beginPath();
-ctx.arc(px + 17, py + 6, 7, 0, Math.PI * 2);
-ctx.fill();
-ctx.fillStyle = "#090d16";
-ctx.fillRect(px + 16, py + 4, 8, 4);
+      ctx.strokeStyle = skinColor;
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(px + 14, py + 28);
+      ctx.lineTo(px + 14 - swing, py + 41);
+      ctx.moveTo(px + 20, py + 28);
+      ctx.lineTo(px + 20 + swing, py + 41);
+      ctx.stroke();
 
-if (rideMode === 1) {
-ctx.fillStyle = "#f97316";
-ctx.fillRect(px + 2, py + 42, 30, 4);
-} else if (rideMode === 2 || rideMode === 3) {
-ctx.strokeStyle = rideMode === 3 ? "#ef4444" : "#22c55e";
-ctx.lineWidth = 3;
-ctx.beginPath();
-ctx.arc(px + 7, py + 43, 5, 0, Math.PI * 2);
-ctx.arc(px + 27, py + 43, 5, 0, Math.PI * 2);
-ctx.moveTo(px + 7, py + 43);
-ctx.lineTo(px + 27, py + 43);
-ctx.stroke();
-}
+      ctx.fillStyle = skinColor;
+      ctx.beginPath();
+      ctx.roundRect(px + 8, py + 10, 18, 19, 6);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px + 17, py + 6, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#090d16";
+      ctx.fillRect(px + 16, py + 4, 8, 4);
 
-const modes = ["RUN", "SKATE", "CYCLE", "BIKE"];
-ctx.fillStyle = "#e2e8f0";
-ctx.font = "bold 12px sans-serif";
-ctx.fillText(`LVL ${level} • ${modes[rideMode]}`, 16, 24);
+      if (rideMode === 1) {
+        ctx.fillStyle = "#f97316";
+        ctx.fillRect(px + 2, py + 42, 30, 4);
+      } else if (rideMode === 2 || rideMode === 3) {
+        ctx.strokeStyle = rideMode === 3 ? "#ef4444" : "#22c55e";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(px + 7, py + 43, 5, 0, Math.PI * 2);
+        ctx.arc(px + 27, py + 43, 5, 0, Math.PI * 2);
+        ctx.moveTo(px + 7, py + 43);
+        ctx.lineTo(px + 27, py + 43);
+        ctx.stroke();
+      }
 
-for (const p of particles) {
-ctx.fillStyle = p.color;
-ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
-}
-}
+      const modes = ["RUN", "SKATE", "CYCLE", "BIKE"];
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillText(`LVL ${level} • ${modes[rideMode]}`, 16, 24);
 
-function loop(now) {
-const dt = Math.min(0.033, (now - lastTime) / 1000);
-lastTime = now;
-update(dt);
-draw(now);
-requestAnimationFrame(loop);
-}
+      for (const p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+      }
+    }
 
-resetGame();
-requestAnimationFrame(loop);
-</script>
+    function loop(now) {
+      const dt = Math.min(0.033, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      draw(now);
+      requestAnimationFrame(loop);
+    }
+
+    startBtn.addEventListener("click", () => {
+      resetGame();
+      running = true;
+      overlay.style.display = "none";
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.code === "ArrowUp") {
+        e.preventDefault();
+        jump();
+      } else if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "ArrowRight") {
+        e.preventDefault();
+        dash();
+      }
+    });
+
+    canvas.addEventListener("pointerdown", (e) => {
+      touchStartX = e.clientX;
+      jump();
+    });
+
+    canvas.addEventListener("pointerup", (e) => {
+      if (e.clientX - touchStartX > 45) dash();
+    });
+
+    resetGame();
+    requestAnimationFrame(loop);
+  </script>
 </body>
 </html>
-
-      
