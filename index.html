@@ -227,38 +227,187 @@
         ctx.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
         ctx.beginPath(); ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2); ctx.fill();
       }
+      const spireX = width * 0.72, spireBaseY = height * 0.78;
+ctx.fillStyle = "rgba(30, 41, 59, 0.55)";
+ctx.beginPath();
+ctx.moveTo(spireX - 36, spireBaseY);
+ctx.lineTo(spireX - 8, spireBaseY - 180);
+ctx.lineTo(spireX, spireBaseY - 250);
+ctx.lineTo(spireX + 8, spireBaseY - 180);
+ctx.lineTo(spireX + 36, spireBaseY);
+ctx.closePath();
+ctx.fill();
 
-      for (const b of buildings) {
-        ctx.fillStyle = "#0b1224"; ctx.fillRect(b.x, b.y, b.w, b.h);
-        ctx.fillStyle = "#fbbf24"; ctx.fillRect(b.x, b.y, b.w, 4);
-        for (const w of b.windows) {
-          if (!w.lit) continue;
-          ctx.fillStyle = w.warm ? "rgba(253,224,71,0.72)" : "rgba(56,189,248,0.65)";
-          ctx.fillRect(b.x + w.ox, b.y + w.oy, 11, 14);
-        }
-      }
+const planeX = width - ((now * 0.08) % (width + 180));
+const planeY = height * 0.16;
+ctx.fillStyle = "#e2e8f0";
+ctx.beginPath();
+ctx.roundRect(planeX, planeY, 54, 12, 6);
+ctx.fill();
+ctx.fillStyle = "#38bdf8";
+ctx.beginPath();
+ctx.moveTo(planeX + 22, planeY + 4);
+ctx.lineTo(planeX + 36, planeY - 10);
+ctx.lineTo(planeX + 42, planeY + 4);
+ctx.fill();
 
-      for (const c of coins) {
-        ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill();
-      }
-      for (const obs of obstacles) {
-        const by = obs.y + Math.sin(obs.phase) * 5;
-        ctx.fillStyle = "#f43f5e"; ctx.beginPath(); ctx.roundRect(obs.x, by, obs.w, obs.h, 6); ctx.fill();
-      }
-      ctx.fillStyle = player.dashTimer > 0 ? "#fbbf24" : "#38bdf8";
-      ctx.beginPath(); ctx.roundRect(player.x, player.y, player.w, player.h, 8); ctx.fill();
+const level = Math.floor(score / 150) + 1;
+const trackY = height * 0.78;
 
-      for (const p of particles) {
-        ctx.fillStyle = p.color; ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
-      }
-    }
+for (const b of buildings) {
+ctx.fillStyle = level >= 3 ? "#1e1b4b" : "#0b1224";
+ctx.fillRect(b.x, b.y, b.w, b.h);
+ctx.fillStyle = level >= 2 ? "#38bdf8" : "#fbbf24";
+ctx.fillRect(b.x, b.y, b.w, 4);
+for (const w of b.windows) {
+if (!w.lit) continue;
+ctx.fillStyle = w.warm ? "rgba(253,224,71,0.72)" : "rgba(56,189,248,0.65)";
+ctx.fillRect(b.x + w.ox, b.y + w.oy, 11, 14);
+}
+}
 
-    function loop(now) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now; update(dt); draw(now);
-      requestAnimationFrame(loop);
-    }
-    resetGame(); draw(performance.now()); requestAnimationFrame(loop);
-  </script>
+for (let i = 0; i < 4; i++) {
+const tx = width - (((now * 0.12) + i * (width / 3.5)) % (width + 80));
+ctx.fillStyle = "#78350f";
+ctx.fillRect(tx - 3, trackY - 24, 6, 24);
+ctx.fillStyle = "#16a34a";
+ctx.beginPath();
+ctx.arc(tx, trackY - 30, 14, 0, Math.PI * 2);
+ctx.fill();
+}
+
+ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+ctx.fillRect(width * 0.12, trackY - 44, 72, 44);
+ctx.fillStyle = "#f59e0b";
+ctx.fillRect(width * 0.10, trackY - 48, 76, 5);
+ctx.fillStyle = "#fde68a";
+ctx.font = "bold 9px sans-serif";
+ctx.fillText("BUS STOP", width * 0.14, trackY - 30);
+
+const metroX = ((now * 0.16) % (width + 260)) - 220;
+ctx.fillStyle = "#0284c7";
+ctx.beginPath();
+ctx.roundRect(metroX, trackY - 62, 140, 18, 5);
+ctx.fill();
+
+const busX = ((now * 0.11) % (width + 300)) - 150;
+ctx.fillStyle = "#eab308";
+ctx.beginPath();
+ctx.roundRect(busX, trackY - 26, 86, 24, 4);
+ctx.fill();
+
+const truckX = width - ((now * 0.13) % (width + 320));
+ctx.fillStyle = "#ef4444";
+ctx.fillRect(truckX, trackY - 28, 56, 26);
+ctx.fillStyle = "#f8fafc";
+ctx.fillRect(truckX + 56, trackY - 20, 22, 18);
+
+const carX = ((now * 0.19) % (width + 240)) - 90;
+ctx.fillStyle = "#38bdf8";
+ctx.beginPath();
+ctx.roundRect(carX, trackY - 16, 46, 14, 5);
+ctx.fill();
+
+const bikeX = width - ((now * 0.22) % (width + 200));
+ctx.fillStyle = "#a855f7";
+ctx.fillRect(bikeX, trackY - 13, 24, 10);
+
+for (let p = 0; p < 3; p++) {
+const wx = ((now * 0.04) + p * 170) % (width + 40) - 20;
+const step = Math.sin(now * 0.01 + p) * 3;
+ctx.strokeStyle = "#cbd5e1";
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.arc(wx, trackY - 18, 3, 0, Math.PI * 2);
+ctx.moveTo(wx, trackY - 15);
+ctx.lineTo(wx, trackY - 6);
+ctx.moveTo(wx, trackY - 6);
+ctx.lineTo(wx - step, trackY);
+ctx.moveTo(wx, trackY - 6);
+ctx.lineTo(wx + step, trackY);
+ctx.stroke();
+}
+
+for (const c of coins) {
+ctx.fillStyle = "#fbbf24";
+ctx.beginPath();
+ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+ctx.fill();
+}
+
+for (const obs of obstacles) {
+const by = obs.y + Math.sin(obs.phase) * 5;
+ctx.fillStyle = "#f43f5e";
+ctx.beginPath();
+ctx.roundRect(obs.x, by, obs.w, obs.h, 6);
+ctx.fill();
+ctx.fillStyle = "#ffe4e6";
+ctx.fillRect(obs.x + 6, by + 9, obs.w - 12, 4);
+}
+
+const skins = ["#38bdf8", "#34d399", "#f472b6", "#c084fc"];
+const rideMode = (level - 1) % 4;
+const skinColor = player.dashTimer > 0 ? "#fbbf24" : skins[rideMode];
+const swing = rideMode === 0 ? Math.sin(now * 0.016) * 8 : 0;
+const px = player.x, py = player.y;
+
+ctx.strokeStyle = skinColor;
+ctx.lineWidth = 4;
+ctx.lineCap = "round";
+ctx.beginPath();
+ctx.moveTo(px + 14, py + 28);
+ctx.lineTo(px + 14 - swing, py + 41);
+ctx.moveTo(px + 20, py + 28);
+ctx.lineTo(px + 20 + swing, py + 41);
+ctx.stroke();
+
+ctx.fillStyle = skinColor;
+ctx.beginPath();
+ctx.roundRect(px + 8, py + 10, 18, 19, 6);
+ctx.fill();
+ctx.beginPath();
+ctx.arc(px + 17, py + 6, 7, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = "#090d16";
+ctx.fillRect(px + 16, py + 4, 8, 4);
+
+if (rideMode === 1) {
+ctx.fillStyle = "#f97316";
+ctx.fillRect(px + 2, py + 42, 30, 4);
+} else if (rideMode === 2 || rideMode === 3) {
+ctx.strokeStyle = rideMode === 3 ? "#ef4444" : "#22c55e";
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.arc(px + 7, py + 43, 5, 0, Math.PI * 2);
+ctx.arc(px + 27, py + 43, 5, 0, Math.PI * 2);
+ctx.moveTo(px + 7, py + 43);
+ctx.lineTo(px + 27, py + 43);
+ctx.stroke();
+}
+
+const modes = ["RUN", "SKATE", "CYCLE", "BIKE"];
+ctx.fillStyle = "#e2e8f0";
+ctx.font = "bold 12px sans-serif";
+ctx.fillText(`LVL ${level} • ${modes[rideMode]}`, 16, 24);
+
+for (const p of particles) {
+ctx.fillStyle = p.color;
+ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+}
+}
+
+function loop(now) {
+const dt = Math.min(0.033, (now - lastTime) / 1000);
+lastTime = now;
+update(dt);
+draw(now);
+requestAnimationFrame(loop);
+}
+
+resetGame();
+requestAnimationFrame(loop);
+</script>
 </body>
 </html>
+
+      
